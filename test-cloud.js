@@ -23,5 +23,18 @@ global.fetch=async (url,opt)=>{
   assert.equal(row.state.orders.includes(99),false);assert.equal(row.state.rateLimits.x.n,1);
   const version=row.version;await cloud.execute(seed,async()=>({status:200}));assert.equal(row.version,version);
   assert.equal(cloud.initialPassword(),'private-test-password');
+  const originalFetch=global.fetch, originalUrl=process.env.SUPABASE_URL;
+  process.env.SUPABASE_URL='https://supabase.com/dashboard/project/test';
+  await assert.rejects(()=>cloud.execute(seed,async()=>({status:200})),/SUPABASE_URL must be/);
+  process.env.SUPABASE_URL=originalUrl;
+  global.fetch=async()=>{throw Object.assign(new Error('mock network failure'),{cause:{code:'ENOTFOUND'}})};
+  await assert.rejects(()=>cloud.execute(seed,async()=>({status:200})),/Cannot reach Supabase.*ENOTFOUND/);
+  global.fetch=async()=>Response.json({code:'PGRST205'},{status:404});
+  await assert.rejects(()=>cloud.execute(seed,async()=>({status:200})),/table not found/);
+  global.fetch=async()=>Response.json({message:'Invalid API key'},{status:401});
+  await assert.rejects(()=>cloud.execute(seed,async()=>({status:200})),/denied access/);
+  global.fetch=async()=>new Response('<html>Not an API</html>',{status:200});
+  await assert.rejects(()=>cloud.execute(seed,async()=>({status:200})),/unexpected response/);
+  global.fetch=originalFetch;
   console.log('PASS: mocked Supabase initialization, concurrent CAS writes, rejected mutation rollback, persisted limits, read-only request.');
 })().catch(e=>{console.error(e);process.exitCode=1});
