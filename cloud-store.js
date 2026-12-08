@@ -5,7 +5,7 @@ const enabled=Boolean(process.env.VERCEL||process.env.SUPABASE_URL||process.env.
 const failure=message=>Object.assign(new Error(message),{status:503});
 function initialPassword(){
   const password=process.env.DEMO_PASSWORD||'';
-  if(password.length<12||password.length>120||password==='Demo1234!')throw failure('Set a private DEMO_PASSWORD (12–120 characters) before initializing the demo.');
+  if(password.length<12||password.length>120||password==='Demo1234!')throw failure('Set a private DEMO_PASSWORD (12–120 characters) before initializing the restaurant workspace.');
   return password;
 }
 function config(){
