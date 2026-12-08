@@ -1,0 +1,4 @@
+# Offline photographs
+Five attributed reference photos ship directly in `public/food/`: M2.jpg (Pakoras), M13.jpg (Paneer Tikka), M14.jpg (Dal Makhani), M15.jpg (Butter Naan), M16.jpg (Salted Lassi). These are genuine reference photos recovered from the earlier demo, not verified restaurant photographs. The Featured menu shows these five by default. All 16 dishes remain accessible under All and the category filters.
+
+No photo command is needed for the demo. Unphotographed dishes intentionally use a compact text-only menu card, not broken images. To replace or add images, use Menu management > Edit > Upload restaurant food photo, choose a JPG/PNG/WebP, then save. Uploaded images are resized and stored in local data. For optional reference downloads, `npm run photos` attempts remaining seed URLs; external downloads are not guaranteed. See the in-app photo credits (`/photo-credits`) for attribution. Use restaurant-approved photographs and prices before public launch.

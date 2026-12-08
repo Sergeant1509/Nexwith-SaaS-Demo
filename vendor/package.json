@@ -1,0 +1,19 @@
+{
+  "name": "janta-dhaba-demo",
+  "version": "4.0.0",
+  "private": true,
+  "description": "Janta Dhaba Sidhauli — Nexwith live demo",
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "test": "node test.js",
+    "photos": "node download-photos.js",
+    "reset-demo": "node reset-demo.js",
+    "test:demo": "node test-demo.js",
+    "test:qr": "node test-qr.js",
+    "test:ui": "node test-ui.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
