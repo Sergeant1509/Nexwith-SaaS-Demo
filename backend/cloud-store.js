@@ -10,7 +10,10 @@ function initialPassword(){
 }
 function config(){
   const key=(process.env.SUPABASE_SECRET_KEY||process.env.SUPABASE_SERVICE_ROLE_KEY||'').trim();
-  let url;try{url=new URL((process.env.SUPABASE_URL||'').trim())}catch{throw failure('SUPABASE_URL must be your Supabase project HTTPS URL.')}
+  let url;
+  try{
+    url=new URL((process.env.SUPABASE_URL||'').trim())
+  }catch{throw failure('SUPABASE_URL must be your Supabase project HTTPS URL.')}
   if(url.protocol!=='https:'||url.username||url.password||url.search||url.hash||!(/^[a-z0-9-]+\.supabase\.co$/i.test(url.hostname))||(url.pathname!=='/'&&url.pathname!=='/rest/v1'&&url.pathname!=='/rest/v1/'))throw failure('SUPABASE_URL must be https://your-project-id.supabase.co, not the dashboard or database connection URL.');
   if(!(/^(sb_secret_[A-Za-z0-9_-]+|eyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+)$/.test(key)))throw failure('SUPABASE_SECRET_KEY must be the server-only secret API key, not the publishable key or database password.');
   return {base:url.origin+'/rest/v1/nexwith_demo_state',key};
@@ -30,7 +33,12 @@ async function call(query,method='GET',data,prefer){
     throw failure('Cannot reach Supabase. Verify the project URL and that the Supabase project is active. ('+code+')');
   }
   let parsed=null;
-  if(raw){try{parsed=JSON.parse(raw)}catch{console.error('Supabase returned non-JSON:',method,response.status);throw failure('Supabase returned an unexpected response. Check the project URL and Data API settings.')}}
+  if(raw){
+    try{
+      parsed=JSON.parse(raw)
+    }catch{console.error('Supabase returned non-JSON:',method,response.status);
+      throw failure('Supabase returned an unexpected response. Check the project URL and Data API settings.')}
+  }
   if(!response.ok){
     const code=typeof parsed?.code==='string'&&/^[A-Za-z0-9_-]{1,30}$/.test(parsed.code)?parsed.code:'UNKNOWN';
     console.error('Supabase state request failed:',method,response.status,code);
@@ -57,7 +65,11 @@ async function execute(seed,run){
     const ctx={state:structuredClone(row.state),dirty:false,rateDirty:false};
     const result=await run(ctx);
     // Failed validation must not commit partial order mutations; retain rate limits.
-    if(result.status>=400){if(!ctx.rateDirty)return result;row.state.rateLimits=ctx.state.rateLimits;ctx.state=row.state}
+    if(result.status>=400){
+      if(!ctx.rateDirty)return result;
+      row.state.rateLimits=ctx.state.rateLimits;
+      ctx.state=row.state
+    }
     else if(!ctx.dirty&&!ctx.rateDirty)return result;
     const saved=await call('?id=eq.main&version=eq.'+row.version+'&select=version','PATCH',{state:ctx.state,version:row.version+1},'return=representation');
     if(!Array.isArray(saved))throw failure('Unexpected Supabase update response.');
