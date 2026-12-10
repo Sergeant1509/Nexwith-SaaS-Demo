@@ -2,8 +2,8 @@
 // Downloads only the fixed, attributed reference photos in menu-seed.json.
 const fs = require('node:fs');
 const path = require('node:path');
-const menu = require('./menu-seed.json');
-const dir = process.env.PHOTO_DIR || path.join(__dirname, 'public', 'food');
+const menu = require('./backend/menu-seed.json');
+const dir = process.env.PHOTO_DIR || path.join(__dirname, 'frontend', 'public', 'food');
 const isJpeg = b => b.length > 100 && b[0] === 255 && b[1] === 216 && b[b.length-2] === 255 && b[b.length-1] === 217;
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function main() {
@@ -30,6 +30,6 @@ async function main() {
     await wait(350);
   }
   console.log(`\n${count}/${menu.length} photos available locally in ${dir}`);
-  if(failures.length){console.error('Missing: '+failures.join(', '));console.error('Retry npm run photos on a working internet connection, or use Menu management > Edit > Upload restaurant food photo. You can also save each original JPEG manually into public/food/M1.jpg etc. (see PHOTO-SETUP.md).');process.exitCode=1;}
+  if(failures.length){console.error('Missing: '+failures.join(', '));console.error('Retry npm run photos on a working internet connection, or use Menu management > Edit > Upload restaurant food photo. You can also save each original JPEG manually into frontend/public/food/M1.jpg etc. (see PHOTO-SETUP.md).');process.exitCode=1;}
 }
 main().catch(e=>{console.error(e);process.exitCode=1;});

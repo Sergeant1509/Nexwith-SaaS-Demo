@@ -1,1 +1,0 @@
-Bundled demo photographs: M2.jpg, M13.jpg, M14.jpg, M15.jpg, M16.jpg. See ../photo-credits.html for attribution and licensing. Images were resized/re-encoded to JPEG. All are reference imagery, not verified photographs of Janta Dhaba's own dishes.

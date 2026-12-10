@@ -1,3 +1,7 @@
+# Janta Dhaba Restaurant OS
+
+Mobile-first QR ordering, staff operations and billing. See [Developer guide](DEVELOPMENT.md) for the current architecture, test commands, security review and limitations.
+
 > **Version 3 QR dining:** Read [QR-DEMO-GUIDE.md](QR-DEMO-GUIDE.md) first. Table QR links now require signature + current visit code, and guests receive a receipt after settlement.
 
 # Janta Dhaba Sidhauli — Restaurant OS by Nexwith
@@ -57,11 +61,11 @@ The reference landing page and public FAQs were available; authenticated screens
 
 ## Code layout
 
-- `server.js`: Node HTTP API, authorization, persistence, menu/order/settlement logic, QR generation.
-- `public/index.html`, `app.js`: admin, floor and chef interface.
-- `public/guest.html`, `guest.js`: mobile-responsive digital menu and checkout.
-- `public/style.css`: original minimal visual system.
-- `vendor/QRCode`: MIT-licensed QR generator by Kazuhiko Arase, bundled to avoid install dependencies.
+- `backend/server.js`: Node HTTP API, authorization, persistence, menu/order/settlement logic, QR generation.
+- `frontend/public/index.html`, `app.js`: admin, floor and chef interface.
+- `frontend/public/guest.html`, `guest.js`: mobile-responsive digital menu and checkout.
+- `frontend/public/style.css`: original minimal visual system.
+- `backend/vendor/QRCode`: MIT-licensed QR generator by Kazuhiko Arase, bundled to avoid install dependencies.
 - `test.js`: integration tests against temporary data and a separate local port.
 
 Run `npm test` to verify login, branch authorization, code validation, guest ordering, modifier pricing, shared tab totals, payment settlement, pickup tracking, status transitions and QR generation. This test does not touch your normal data. See TEST-RESULTS.md for this release’s verification results. Test the UI on your actual presentation laptop before meeting the client.
