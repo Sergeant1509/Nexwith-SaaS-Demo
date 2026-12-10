@@ -43,3 +43,69 @@ button[aria-busy=true]{cursor:wait;opacity:.72}button[aria-busy=true]::after{con
 @media(max-width:500px){.guest-header .brandmark{width:42px;height:42px}.guest-header .brand strong{font-size:16px}.guest-header .brand small{font-size:9px}.topbar{padding:0 10px;gap:6px}.top-actions{gap:5px}.top-actions .btn{font-size:10px}.top-actions .btn .icon{width:15px;height:15px}.theme-toggle{height:34px;width:34px}.guest-dish .dish-image{height:125px}.guest-dish .dish-info h3{font-size:15px}.guest-hero{background:linear-gradient(90deg,#113c29ed,#17472f99),url('/food/M2.jpg') center/cover}.stage{font-size:8px}.welcome-copy{padding:23px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
 @media print{.request-indicator,.theme-toggle{display:none!important}.receipt,.qr-print,.session-receipt{background:white!important;color:#111!important}.receipt *,.qr-print *,.session-receipt *{color:#111!important}.scan-welcome,.scan-card{background:white!important;color:#111!important}}
+
+
+/* Guest-only retro Indian menu, with native SVG controls and theme-aware panels. */
+.guest-body{--g-red:#a92f22;--g-cream:#fff8e9;--g-teal:#277d72;--g-line:#d9ba98;--g-gold:#f4bd57;background:#f1e4ce}
+:root[data-theme=dark] .guest-body{--g-red:#ffb19b;--g-cream:#27231e;--g-teal:#88cfc1;--g-line:#665044;background:var(--bg)}
+.guest-body .guest-header{max-width:1160px;margin:auto;padding:10px 18px;border:0;background:transparent;gap:8px}
+.guest-body .guest-header .brand{padding:0;min-width:0}
+.guest-body .guest-header .brandmark{width:42px;height:42px}
+.guest-body .guest-main{max-width:1160px;padding:0 14px 105px}
+.guest-body .guest-hero{min-height:0;position:relative;isolation:isolate;text-align:center;align-items:center;padding:16px 12px 14px;margin:0 0 9px;border:2px solid #a92f22;border-radius:22px 22px 12px 12px;background:repeating-conic-gradient(from 15deg at 50% 85%,#f5be55 0deg 25deg,#ee8e77 25deg 50deg);color:#47271a;box-shadow:inset 0 0 0 5px #ffdf8b}
+.guest-body .guest-hero::before,.guest-body .guest-hero::after{content:'';position:absolute;top:12px;width:54px;height:54px;background:#29887c;opacity:.65;clip-path:polygon(50% 0,61% 34%,100% 20%,75% 50%,100% 80%,61% 66%,50% 100%,39% 66%,0 80%,25% 50%,0 20%,39% 34%);z-index:-1}
+.guest-body .guest-hero::before{left:8px}.guest-body .guest-hero::after{right:8px}
+.guest-body .retro-kicker,.guest-body .retro-mode{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:#fff6df;color:#63372b;padding:5px 12px;font-size:11px;font-weight:750;border:1px solid #b55a38;border-radius:999px}
+.guest-body .retro-ribbon{margin:10px -15px 7px;width:calc(100% + 30px);display:flex;align-items:center;justify-content:center;gap:10px;background:#fff3d2;padding:8px 12px;border-block:4px double #a92f22;transform:rotate(-1.2deg)}
+.guest-body .retro-logo{width:46px;height:46px;object-fit:contain;background:white;border:1px solid #ddb58a;border-radius:50%}
+.guest-body .guest-hero h1{font-family:Georgia,'Times New Roman',serif;font-weight:900;font-size:clamp(29px,6vw,55px);line-height:1.08;letter-spacing:-1.4px;color:#a92f22;text-shadow:1px 2px #efc06a;margin:0;max-width:none}
+.guest-body .retro-tag{font-size:10px;letter-spacing:2px;font-weight:900;margin:2px 0 9px;color:#5a3022}
+.guest-body .guest-icon{width:19px;height:19px;flex:none;vertical-align:middle;display:inline-block}
+.guest-body .retro-kicker .guest-icon,.guest-body .retro-mode .guest-icon{width:14px;height:14px}
+.guest-body .retro-tab{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:11px;background:#a92f22;color:#fff5e3;margin:0 0 10px;font-size:12px;font-weight:750;border:1px solid #8d291f}
+.guest-body .retro-tab span,.guest-body .retro-tab button{display:inline-flex;align-items:center;gap:6px;color:inherit}
+.guest-body .retro-tab button{padding:4px 0;text-align:right}
+.guest-body .retro-menu-panel{min-width:0;background:var(--g-cream);border:1px solid var(--g-line);border-radius:17px;padding:0 14px 16px;overflow:hidden}
+.guest-body .retro-menu-panel::before{content:'';display:block;height:10px;margin:0 -14px;background:conic-gradient(from 45deg,#4b998b 0 25%,#fcebc8 0 50%,#4b998b 0 75%,#fcebc8 0);background-size:12px 12px}
+.guest-body .retro-menu-heading{text-align:center;padding:12px 0 10px}
+.guest-body .retro-menu-heading h2,.guest-body .guest-category{font-family:Georgia,'Times New Roman',serif;font-weight:800;color:var(--g-red);letter-spacing:-.5px}
+.guest-body .retro-menu-heading h2{font-size:clamp(30px,5vw,40px)}
+.guest-body .retro-menu-heading p{font-size:11px;color:var(--muted);margin-top:5px}
+.guest-body .retro-search{position:relative;margin-bottom:10px}
+.guest-body .retro-search .guest-icon{position:absolute;left:12px;top:12px;color:var(--muted);pointer-events:none}
+.guest-body .retro-search .guest-search{margin:0;padding-left:40px;min-height:44px;background:var(--paper);border-color:var(--g-line)}
+.guest-body .retro-menu-panel .toolbar{display:block;margin:0 0 5px}
+.guest-body .retro-menu-panel .filters{display:flex;flex-wrap:nowrap;overflow:auto;gap:9px;padding:3px 2px 10px;scrollbar-width:thin;overscroll-behavior-x:contain;border-bottom:1px dashed var(--g-line)}
+.guest-body .retro-menu-panel .filter{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;flex:0 0 72px;white-space:normal;line-height:1.2;font-size:10px;font-weight:750;padding:2px 1px 7px;background:none;border:0;border-bottom:2px solid transparent;border-radius:0;box-shadow:none;color:var(--muted)}
+.guest-body .retro-menu-panel .filter.active{color:var(--g-red);border-bottom-color:var(--g-red)}
+.guest-body .category-art{position:relative;width:58px;height:50px;display:grid;place-items:center;border:1px solid var(--g-line);border-radius:12px;background:var(--paper);overflow:hidden;color:var(--g-red)}
+.guest-body .category-art .guest-icon{width:29px;height:29px;stroke-width:1.5}
+.guest-body .category-art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.guest-body .filter.active .category-art{border:2px solid var(--g-red);background:#f8d7a8}
+.guest-body .guest-menu{gap:12px}
+.guest-body .guest-category{display:flex;align-items:center;gap:10px;margin:14px 0 0;font-size:24px;line-height:1.1}
+.guest-body .guest-category::after{content:'';flex:1;height:7px;background:conic-gradient(from 45deg,var(--g-teal) 0 25%,transparent 0 50%,var(--g-teal) 0 75%,transparent 0);background-size:9px 9px;opacity:.8}
+.guest-body .guest-dish{border:1px solid var(--g-line);border-radius:13px;padding:7px;gap:0;box-shadow:none;min-width:0;background:var(--paper)}
+.guest-body .guest-dish .dish-image{height:auto;aspect-ratio:1.18;object-fit:cover;border-radius:9px;width:100%;background:var(--soft)}
+.guest-body .guest-dish .dish-info{padding:9px 4px 6px;min-width:0}
+.guest-body .guest-dish .dish-info h3{font-size:16px;line-height:1.25;overflow-wrap:anywhere}
+.guest-body .guest-dish .dish-info p{font-size:11px;min-height:0}
+.guest-body .guest-dish .dish-info b{font-size:16px;color:var(--g-red)}
+.guest-body .guest-dish>.btn{margin:3px 3px 3px;align-self:stretch;min-height:38px;color:var(--g-red);background:transparent;border:1px solid var(--g-red);box-shadow:none;font-size:12px;letter-spacing:.4px}
+.guest-body .guest-dish>.btn:hover,.guest-body .guest-dish>.btn:active{background:#a92f22;color:white}
+.guest-body .guest-dish>.btn .guest-icon{width:16px;height:16px}
+.guest-body .guest-dish.text-only{min-height:145px}
+.guest-body .dining-nav{position:static;background:transparent;padding:0 0 8px;gap:6px;margin:0;justify-content:space-between}
+.guest-body .dining-nav button{display:flex;align-items:center;justify-content:center;gap:4px;flex:1;min-width:max-content;border-radius:10px;font-size:11px;padding:8px 10px}
+.guest-body .dining-nav .guest-icon{height:17px;width:17px;color:var(--g-red)}
+.guest-body .guest-services{border-color:var(--g-line);margin-bottom:12px;padding:12px}
+.guest-body .service-buttons .guest-icon{width:16px;height:16px}
+.guest-body .qty button{display:grid;place-items:center;width:32px;height:32px}
+.guest-body .qty .guest-icon{width:15px;height:15px}
+.guest-body .guest-basket-jump{background:#a92f22;min-height:48px;bottom:max(12px,env(safe-area-inset-bottom));border:1px solid #80261c}
+.guest-body .guest-basket-jump span:last-child{display:flex;align-items:center;gap:6px}
+.guest-body .panel,.guest-body .modal{border-color:var(--g-line)}
+.guest-body .modal .close{width:36px;height:36px;display:grid;place-items:center}
+.guest-body .scan-card{border-color:var(--g-line);border-top:6px solid #a92f22}
+.guest-body .scan-card h1{font-family:Georgia,serif;color:var(--g-red)}
+@media(max-width:850px){.guest-body .guest-main,.guest-body .guest-header{max-width:560px}.guest-body .guest-main{padding:0 10px 110px}.guest-body .guest-layout{gap:12px}.guest-body .guest-basket-jump{max-width:540px;margin:auto}.guest-body .guest-hero{padding:14px 10px 12px}.guest-body .guest-services{flex-direction:column;align-items:flex-start;gap:8px}.guest-body .dining-nav button{flex-direction:column;min-width:0;font-size:10px;padding:8px 4px;white-space:normal;text-align:center}.guest-body .dining-nav{overflow:visible}.guest-body .retro-logo{width:37px;height:37px}.guest-body .guest-menu{gap:9px}.guest-body .retro-menu-panel{padding:0 10px 12px}.guest-body .retro-menu-panel::before{margin:0 -10px}.guest-body .guest-dish .dish-info h3{font-size:14px}.guest-body .guest-dish .dish-info small{font-size:10px}.guest-body .guest-category{font-size:22px}}
