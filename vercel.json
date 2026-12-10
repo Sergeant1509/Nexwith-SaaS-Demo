@@ -6,9 +6,9 @@
       "use": "@vercel/node",
       "config": {
         "includeFiles": [
-          "public/**",
-          "menu-seed.json",
-          "vendor/**"
+          "frontend/public/**",
+          "backend/menu-seed.json",
+          "backend/vendor/QRCode/**"
         ]
       }
     }

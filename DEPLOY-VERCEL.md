@@ -10,3 +10,6 @@ This branch keeps the existing Node application and its local JSON mode. Hosted 
 6. Local mode remains available without Supabase variables: npm run dev, owner@nexwith.demo / Demo1234!. Never deploy that password. npm test, npm run test:demo, npm run test:qr and npm run test:cloud use isolated temporary or mocked databases. Do not run the local reset script against cloud data.
 
 The cloud database starts with fresh sample data; existing localhost orders are not imported automatically. Payments are simulated counter records, not actual online payments. Do not use this prototype for live restaurant transactions. Uploaded menu images are stored in the JSONB row; large menus and frequent polling need a normalized database/storage architecture before commercial rollout. Vercel Hobby is limited to personal noncommercial use; choose an appropriate plan for client demos.
+
+## Refactored layout
+The Vercel root remains `/` and `server.js` is the compatibility entry point. Static files are in `frontend/public`; backend source is in `backend`. Existing environment variables and database schema are unchanged. Verify preview environment variables point to an isolated database before making test orders.
