@@ -2,6 +2,7 @@
 const http=require('node:http'), fs=require('node:fs'), path=require('node:path'), crypto=require('node:crypto');
 const os = require('node:os');
 const { promisify } = require('node:util');
+const cancellation = require('./cancellation');
 const { serveStatic } = require('./http/static');
 const { readJson, setSecurityHeaders, pruneExpired, validToken } = require('./http/security');
 const projectRoot = path.join(__dirname, '..');
@@ -251,7 +252,7 @@ async function api(req,res,url,parsedBody){
       if(!g||g.exp<Date.now()||g.branch!==b.id||g.table!==table)fail(403,'Dining session expired. Please scan again.');
       if(g.closed){
         let bill=b.bills.find(x=>x.id===g.billId);
-        return json(res,200,{state:'closed',receipt:bill?{number:bill.number,createdAt:bill.createdAt,method:bill.method,subtotal:bill.subtotal,tax:bill.tax,service:bill.service,total:bill.total,items:bill.items.map(({cost,...i})=>i)}:null})
+        return json(res,200,{state:'closed',receipt:bill?{voided:!!bill.voidedAt,number:bill.number,createdAt:bill.createdAt,method:bill.method,subtotal:bill.subtotal,tax:bill.tax,service:bill.service,total:bill.total,items:bill.items.map(({cost,...i})=>i)}:null})
       }
       return json(res,200,{state:'active'})
     }
@@ -282,7 +283,7 @@ async function api(req,res,url,parsedBody){
     if(action==='track'&&method==='GET'){
       let o=b.orders.find(x=>x.id===p[4]&&!x.table);
       if(!o)fail(404,'Pickup order not found');
-      return json(res,200,{number:o.number,status:o.status,estimate:o.estimate,paid:o.paid,pickupAt:o.pickupAt})
+      return json(res,200,{number:o.number,status:o.status,estimate:o.estimate,paid:o.paid,invoiceVoided:!!o.invoiceVoidedAt,pickupAt:o.pickupAt})
     }
     if(action==='request-bill'&&method==='POST'){
       guest(req,b,table);
@@ -328,6 +329,47 @@ async function api(req,res,url,parsedBody){
       save();
       return json(res,200,{ok:true})
     }
+    // All cancellation decisions are made server-side; no staff role bypasses OTP.
+    if (a === 'cancellations' && method === 'POST') {
+      allow(u, manager);
+      const settings = cancellation.config();
+      if (key === 'request') {
+        const type = string(d.type,20), target = string(d.target,120), reason = string(d.reason,300);
+        if (reason.length < 5) fail(400,'Enter a cancellation reason (at least 5 characters).');
+        const selected = cancellation.select(b,type,target);
+        limit('cancel-send:'+b.id+':'+type+':'+target,1,60000);
+        limit('cancel-send-user:'+b.id+':'+u.id,10,3600000);
+        limit('cancel-send-branch:'+b.id,30,3600000);
+        const {challenge,message}=cancellation.create({branch:b,actor:u,type,target,reason,selected,secret:settings.secret});
+        b.cancellationChallenges ??= {};
+        for (const [cid,old] of Object.entries(b.cancellationChallenges)) {
+          if (old.expiresAt<=Date.now() || (old.type===type && old.target===target)) delete b.cancellationChallenges[cid];
+        }
+        b.cancellationChallenges[challenge.id]=challenge;
+        save();
+        const deliver=()=>cancellation.send(settings,challenge.id,message);
+        const ctx=requestState.getStore();
+        // Email only after a successful cloud CAS write, never on CAS retries.
+        if(ctx)ctx.afterCommit=deliver;
+        else await deliver();
+        return json(res,201,{approvalId:challenge.id,expiresAt:challenge.expiresAt});
+      }
+      if (key === 'confirm') {
+        const cid=string(d.approvalId,80);
+        if (!/^[0-9a-f-]{36}$/.test(cid)) fail(400,'Invalid approval request.');
+        const challenge=b.cancellationChallenges?.[cid];
+        if (!challenge || challenge.actorId!==u.id || challenge.branchId!==b.id) fail(403,'Approval request not found for this account.');
+        limit('cancel-verify:'+cid,5,300000);
+        limit('cancel-verify-user:'+b.id+':'+u.id,30,3600000);
+        const selected=cancellation.select(b,challenge.type,challenge.target);
+        cancellation.verify(challenge,{branch:b,actor:u,selected,otp:d.otp,secret:settings.secret});
+        cancellation.apply(b,u,challenge,selected);
+        delete b.cancellationChallenges[cid];
+        save();
+        return json(res,200,{ok:true,type:challenge.type});
+      }
+      fail(404,'Unknown cancellation action');
+    }
     if(a==='orders'&&method==='POST'){
       allow(u,ops);
       const order=makeOrder(b,d,d.table||null);
@@ -339,7 +381,7 @@ async function api(req,res,url,parsedBody){
       let next={Pending:'Cooking',Cooking:'Ready',Ready:'Served'}[o.status];
       if(d.status==='Cancelled'){
         allow(u,manager);
-        if(o.paid||o.status==='Served')fail(400,'Cannot cancel served or paid orders')
+        fail(403,'Founder approval is required. Use the cancellation approval workflow.')
       }else if(d.status!==next)fail(400,'Invalid status change');
       else if(u.role==='Chef'&&d.status==='Served')fail(403,'Floor staff must confirm service');
       else if(u.role==='Floor'&&d.status!=='Served')fail(403,'Kitchen staff must prepare orders');
@@ -461,8 +503,9 @@ async function cloudApi(req,res,url){
       if(!e.status)throw e;
       json(buffered,e.status,{error:e.message})
     }
-    return {status,headers,payload};
+    return {status,headers,payload,afterCommit:status<400?ctx.afterCommit:undefined};
   }));
+  if(result.afterCommit)await result.afterCommit();
   res.writeHead(result.status,result.headers);
   res.end(result.payload);
 }

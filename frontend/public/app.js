@@ -115,7 +115,7 @@ function head(title,sub,actions='',eye=''){
   return `<div class="pagehead"><div>${eye?`<div class="eyebrow">${eye}</div>`:''}<h1>${title}</h1><p class="sub">${sub}</p></div><div class="actions">${actions}</div></div>`
 }
 function metrics(){
-  let today=day(Date.now()),bills=S.bills.filter(b=>day(b.createdAt)===today),revenue=bills.reduce((a,b)=>a+b.total,0),active=openOrders(),occ=S.tables.filter(t=>tableOrders(t.id).length).length;
+  let today=day(Date.now()),bills=S.bills.filter(b=>!b.voidedAt&&day(b.createdAt)===today),revenue=bills.reduce((a,b)=>a+b.total,0),active=openOrders(),occ=S.tables.filter(t=>tableOrders(t.id).length).length;
   return [["Today's revenue",ru(revenue),'cash',`${bills.length} settled bills`],['Active orders',active.length,'orders',`${active.filter(o=>o.status==='Pending').length} awaiting preparation`],['Occupied tables',`${occ} / ${S.tables.length}`,'tables',`${S.tables.length-occ} available now`],['Average bill',ru(bills.length?revenue/bills.length:0),'analytics','Based on today’s settled bills']]
 }
 function metricCards(){
@@ -124,7 +124,7 @@ function metricCards(){
 function chart(){
   let ds=Array.from({length:7},(_,i)=>{
     let d=new Date(Date.now()-(6-i)*86400000);
-    return {name:d.toLocaleDateString('en-IN',{weekday:'short',timeZone:'Asia/Kolkata'}),val:S.bills.filter(b=>day(b.createdAt)===day(d)).reduce((s,b)=>s+b.total,0)}
+    return {name:d.toLocaleDateString('en-IN',{weekday:'short',timeZone:'Asia/Kolkata'}),val:S.bills.filter(b=>!b.voidedAt&&day(b.createdAt)===day(d)).reduce((s,b)=>s+b.total,0)}
   }),max=Math.max(1000,Math.ceil(Math.max(...ds.map(d=>d.val))/1000)*1000);
   return `<div class="panel"><div class="panel-head"><div><h2>Revenue overview</h2><p>Settled sales · last 7 days</p></div><span class="filter">Last 7 days</span></div><div class="chart"><div class="chart-labels">${[1,.75,.5,.25,0].map(x=>`<span>${ru(max*x)}</span>`).join('')}</div><div class="chart-body">${ds.map((d,i)=>`<div class="bar-col"><div class="bar ${i===6?'today':''}" style="height:${Math.max(d.val/max*100,1)}%" title="${ru(d.val)}"></div><span>${d.name}</span></div>`).join('')}</div></div><div class="legend"><span><i></i>Today</span><span><i style="background:#deb49b"></i>Previous days</span></div></div>`
 }
@@ -163,11 +163,11 @@ function menu(){
 }
 function billing(){
   let open=openOrders(),groups=[...new Set(open.map(o=>o.table||o.id))];
-  return head('Billing & payments','Settle table tabs and pickup orders. Counter payments are recorded after verification.')+`<div class="panel" style="margin-bottom:16px"><div class="panel-head"><div><h2>Open bills</h2><p>Only fully served orders can be settled.</p></div></div><div class="table-wrap"><table><thead><tr><th>Source</th><th>Orders</th><th>Subtotal</th><th>Status</th><th></th></tr></thead><tbody>${groups.map(g=>{let os=open.filter(o=>(o.table||o.id)===g),t=os[0].table;return `<tr><td><b>${esc(t?S.tables.find(x=>x.id===t)?.name||t:'Pickup #'+os[0].number)}</b></td><td>${os.length}</td><td>${ru(os.reduce((a,o)=>a+total(o),0))}</td><td>${os.some(o=>o.billRequested)?badge('Payment pending'):os.every(o=>o.status==='Served')?badge('Ready'):badge('Cooking')}</td><td>${btn('Review bill',t?'table:'+t:'pickup:'+g,'sm')}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">No open bills.</td></tr>'}</tbody></table></div></div><div class="panel"><div class="panel-head"><div><h2>Payment history</h2><p>Settled transactions and printable receipts</p></div>${btn('Export CSV','export','','orders')}</div><div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Method</th><th>Channel</th><th>Total</th><th></th></tr></thead><tbody>${S.bills.map(b=>`<tr><td>${esc(b.number)}</td><td>${fmtDate(b.createdAt)}</td><td>${esc(b.method)}</td><td>${esc(b.channel)}</td><td><b>${ru(b.total)}</b></td><td><button class="link" data-action="receipt:${b.id}">Receipt →</button></td></tr>`).join('')||'<tr><td colspan="6" class="empty">No settled bills.</td></tr>'}</tbody></table></div></div>`
+  return head('Billing & payments','Settle table tabs and pickup orders. Counter payments are recorded after verification.')+`<div class="panel" style="margin-bottom:16px"><div class="panel-head"><div><h2>Open bills</h2><p>Only fully served orders can be settled.</p></div></div><div class="table-wrap"><table><thead><tr><th>Source</th><th>Orders</th><th>Subtotal</th><th>Status</th><th></th></tr></thead><tbody>${groups.map(g=>{let os=open.filter(o=>(o.table||o.id)===g),t=os[0].table;return `<tr><td><b>${esc(t?S.tables.find(x=>x.id===t)?.name||t:'Pickup #'+os[0].number)}</b></td><td>${os.length}</td><td>${ru(os.reduce((a,o)=>a+total(o),0))}</td><td>${os.some(o=>o.billRequested)?badge('Payment pending'):os.every(o=>o.status==='Served')?badge('Ready'):badge('Cooking')}</td><td>${btn('Review bill',t?'table:'+t:'pickup:'+g,'sm')}</td></tr>`}).join('')||'<tr><td colspan="5" class="empty">No open bills.</td></tr>'}</tbody></table></div></div><div class="panel"><div class="panel-head"><div><h2>Payment history</h2><p>Settled transactions and printable receipts</p></div>${btn('Export CSV','export','','orders')}</div><div class="table-wrap"><table><thead><tr><th>Invoice</th><th>Date</th><th>Method</th><th>Channel</th><th>Total</th><th></th></tr></thead><tbody>${S.bills.map(b=>`<tr><td>${esc(b.number)} ${b.voidedAt?badge("Cancelled"):""}</td><td>${fmtDate(b.createdAt)}</td><td>${esc(b.method)}</td><td>${esc(b.channel)}</td><td><b>${ru(b.total)}</b></td><td><button class="link" data-action="receipt:${b.id}">Receipt →</button> ${!b.voidedAt&&managers()?btn("Void invoice","void-invoice:"+b.id,"danger sm"):""}</td></tr>`).join('')||'<tr><td colspan="6" class="empty">No settled bills.</td></tr>'}</tbody></table></div></div>`
 }
 function analytics(){
   let items={},channels={},hours=Array(24).fill(0);
-  for(let b of S.bills){
+  for(let b of S.bills.filter(b=>!b.voidedAt)){
     channels[b.channel]=(channels[b.channel]||0)+b.total;
     hours[Number(new Date(b.createdAt).toLocaleString('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:'Asia/Kolkata'}))]+=b.total;
     for(let i of b.items){
@@ -177,7 +177,7 @@ function analytics(){
       k.margin+=i.qty*(i.price-(i.cost||0))
     }
   }
-  let arr=Object.values(items).sort((a,b)=>b.revenue-a.revenue),sum=S.bills.reduce((a,b)=>a+b.total,0);
+  let arr=Object.values(items).sort((a,b)=>b.revenue-a.revenue),sum=S.bills.filter(b=>!b.voidedAt).reduce((a,b)=>a+b.total,0);
   return head('Analytics','Understand sales, channel performance and estimated food margins.')+metricCards()+`<div class="dashboard-grid">${chart()}<div class="panel"><div class="panel-head"><div><h2>Sales by channel</h2><p>All settled receipts</p></div></div>${Object.entries(channels).map(([k,v])=>`<div style="margin:20px 0"><div class="row" style="justify-content:space-between;margin-bottom:8px"><b>${esc(k)}</b><span>${ru(v)}</span></div><div class="progress"><i style="width:${sum?v/sum*100:0}%"></i></div></div>`).join('')||'<div class="empty">No sales yet</div>'}<p class="sub">Peak settlement hour: ${sum?hours.indexOf(Math.max(...hours))+':00 IST':'—'}</p></div></div><div class="panel"><div class="panel-head"><div><h2>Menu performance</h2><p>Estimated food margin excludes tax, overhead and service charges.</p></div></div><div class="table-wrap"><table><thead><tr><th>Dish</th><th>Units sold</th><th>Food revenue</th><th>Estimated margin</th></tr></thead><tbody>${arr.map(x=>`<tr><td><b>${esc(x.name)}</b></td><td>${x.qty}</td><td>${ru(x.revenue)}</td><td>${ru(x.margin)}</td></tr>`).join('')||'<tr><td colspan="4" class="empty">No sales data</td></tr>'}</tbody></table></div></div>`
 }
 function team(){
@@ -233,7 +233,7 @@ function details(o){
 }
 function tab(t,orderId){
   let os=t?tableOrders(t):openOrders().filter(o=>o.id===orderId),subtotal=os.reduce((a,o)=>a+total(o),0),service=subtotal*S.branch.service/100,tax=(subtotal+service)*S.branch.tax/100;
-  modal(t?S.tables.find(x=>x.id===t)?.name||t:'Pickup bill',`<div class="row" style="justify-content:space-between"><b>${os.length} open orders</b>${t?btn('Add order','new-order:'+t,'sm','plus'):''}</div>${os.map(o=>`<div class="cart-line"><div><button class="link" data-action="order:${o.id}">#${o.number}</button> ${badge(o.status)}<small>${esc(o.items.map(i=>i.qty+'× '+i.name).join(', '))}</small></div><b>${ru(total(o))}</b></div>`).join('')||'<div class="empty">No active orders.</div>'}<div style="margin-top:16px"><div class="total-row"><span>Subtotal</span><span>${ru(subtotal)}</span></div><div class="total-row"><span>Service (${S.branch.service}%)</span><span>${ru(service)}</span></div><div class="total-row"><span>Tax (${S.branch.tax}%)</span><span>${ru(tax)}</span></div><div class="total-row final"><span>Total due</span><span>${ru(subtotal+service+tax)}</span></div></div>${managers()&&os.length?`<form class="form" style="margin-top:18px">${selectField('Verified payment method','method',['Cash','UPI at counter','Card at counter'])}<button class="btn primary" ${os.every(o=>o.status==='Served')?'':'disabled'}>Confirm payment received</button>${os.every(o=>o.status==='Served')?'':'<small>All orders must be served before payment.</small>'}</form>`:''}${t&&!os.length&&managers()?`<div class="modal-foot">${btn('Remove table','delete-table:'+t,'danger')}</div>`:''}`);
+  modal(t?S.tables.find(x=>x.id===t)?.name||t:'Pickup bill',`<div class="row" style="justify-content:space-between"><b>${os.length} open orders</b>${t?btn('Add order','new-order:'+t,'sm','plus'):''}</div>${os.map(o=>`<div class="cart-line"><div><button class="link" data-action="order:${o.id}">#${o.number}</button> ${badge(o.status)}<small>${esc(o.items.map(i=>i.qty+'× '+i.name).join(', '))}</small></div><b>${ru(total(o))}</b></div>`).join('')||'<div class="empty">No active orders.</div>'}<div style="margin-top:16px"><div class="total-row"><span>Subtotal</span><span>${ru(subtotal)}</span></div><div class="total-row"><span>Service (${S.branch.service}%)</span><span>${ru(service)}</span></div><div class="total-row"><span>Tax (${S.branch.tax}%)</span><span>${ru(tax)}</span></div><div class="total-row final"><span>Total due</span><span>${ru(subtotal+service+tax)}</span></div></div>${managers()&&os.length?`<form class="form" style="margin-top:18px">${selectField('Verified payment method','method',['Cash','UPI at counter','Card at counter'])}<button class="btn primary" ${os.every(o=>o.status==='Served')?'':'disabled'}>Confirm payment received</button>${os.every(o=>o.status==='Served')?'':'<small>All orders must be served before payment.</small>'}</form>`:''}${managers()&&os.length?`<div class="modal-foot">${btn("Cancel bill · OTP required",t?"cancel-table:"+t:"cancel-pickup:"+orderId,"danger")}</div>`:""}${t&&!os.length&&managers()?`<div class="modal-foot">${btn('Remove table','delete-table:'+t,'danger')}</div>`:''}`);
   let form=$('#modal form');
   if(form)form.onsubmit=async e=>{
     e.preventDefault();
@@ -248,8 +248,35 @@ function tab(t,orderId){
     }
   }
 }
+// Founder OTP is never returned to the browser. Staff can only submit it.
+function cancellationForm(type,target){
+  const branchId=bid;
+  const endpoint=(action,data)=>api('branches/'+encodeURIComponent(branchId)+'/cancellations/'+action,'POST',data);
+  modal(type==='invoice'?'Void settled invoice':'Cancel '+(type==='order'?'order':'bill'),
+    '<p class="sub">Founder approval is mandatory. '+(type==='invoice'?'The original payment record remains; no refund is issued automatically.':'The current order(s) remain active until approved.')+'</p><form id="cancel-request" class="form"><label>Cancellation reason<textarea name="reason" minlength="5" maxlength="300" required rows="3"></textarea></label><button class="btn primary">Send OTP to founder</button></form>');
+  const request=$('#cancel-request');
+  request.onsubmit=async e=>{
+    e.preventDefault();
+    const button=request.querySelector('button');if(button.disabled)return;
+    button.disabled=true;
+    try{
+      const result=await endpoint('request',{type,target,reason:new FormData(request).get('reason')});
+      if(!request.isConnected)return;
+      modal('Verify founder approval','<p class="sub">The email service accepted the request. Ask the founder to review the cancellation details and provide the 6-digit code. It expires after 5 minutes.</p><form id="cancel-confirm" class="form"><label>Founder approval code<input name="otp" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label><button class="btn primary">Verify and '+(type==='invoice'?'void invoice':'cancel')+'</button></form><p class="sub">No change has been made yet. Close this dialog to abandon the request.</p>');
+      const form=$('#cancel-confirm');
+      form.onsubmit=async event=>{
+        event.preventDefault();const confirmButton=form.querySelector('button');if(confirmButton.disabled)return;
+        confirmButton.disabled=true;
+        try{
+          await endpoint('confirm',{approvalId:result.approvalId,otp:new FormData(form).get('otp')});
+          close();await refresh(true);toast(type==='invoice'?'Invoice voided with founder approval':'Cancellation approved');
+        }catch(error){toast(error.message,true);confirmButton.disabled=false}
+      };
+    }catch(error){toast(error.message,true);button.disabled=false}
+  };
+}
 function receipt(b){
-  modal('Payment receipt',`<div class="receipt print-area"><h2>${esc(S.branch.name)}</h2><p style="text-align:center">${esc(S.branch.location)}<br>${esc(b.number)}<br>${fmtDate(b.createdAt)}</p><hr>${b.items.map(i=>`<div class="total-row"><span>${i.qty} × ${esc(i.name)} ${esc(i.variant||'')}</span><span>${ru(i.qty*i.price)}</span></div>`).join('')}<hr><div class="total-row"><span>Subtotal</span><span>${ru(b.subtotal)}</span></div><div class="total-row"><span>Service</span><span>${ru(b.service)}</span></div><div class="total-row"><span>Tax</span><span>${ru(b.tax)}</span></div><div class="total-row final"><span>PAID</span><span>${ru(b.total)}</span></div><p>Method: ${esc(b.method)}</p><p style="margin-top:15px;text-align:center">Thank you for dining with us.</p><p style="margin-top:8px;font-size:10px">Counter payment record · Not a GST tax invoice.</p></div><div class="modal-foot">${btn('Print / Save as PDF','print','primary')}</div>`)
+  modal(b.voidedAt?'Voided invoice':'Payment receipt',`<div class="receipt print-area"><h2>${esc(S.branch.name)}</h2><p style="text-align:center">${esc(S.branch.location)}<br>${esc(b.number)}<br>${fmtDate(b.createdAt)}</p><hr>${b.items.map(i=>`<div class="total-row"><span>${i.qty} × ${esc(i.name)} ${esc(i.variant||'')}</span><span>${ru(i.qty*i.price)}</span></div>`).join('')}<hr><div class="total-row"><span>Subtotal</span><span>${ru(b.subtotal)}</span></div><div class="total-row"><span>Service</span><span>${ru(b.service)}</span></div><div class="total-row"><span>Tax</span><span>${ru(b.tax)}</span></div><div class="total-row final"><span>${b.voidedAt?"VOIDED":"PAID"}</span><span>${ru(b.total)}</span></div><p>Method: ${esc(b.method)}</p>${b.voidedAt?`<p><b>VOIDED — not a valid paid receipt.</b></p><p>Reason: ${esc(b.cancellation?.reason||"")}</p><p>Approved at: ${fmtDate(b.voidedAt)} · Requested by ${esc(b.cancellation?.requestedByName||"")}</p><p>No automatic refund was issued.</p>`:""}<p style="margin-top:15px;text-align:center">Thank you for dining with us.</p><p style="margin-top:8px;font-size:10px">Counter payment record · Not a GST tax invoice.</p></div><div class="modal-foot">${btn('Print / Save as PDF','print','primary')}</div>`)
 }
 async function qr(t){
   let table=S.tables.find(x=>x.id===t),origins=[...new Set([location.origin,...(S.networkOrigins||[])])];
@@ -356,12 +383,10 @@ async function action(a){
     await refresh(true);
     toast('Order updated');
     break;
-    case 'cancel':if(confirm('Cancel this order?')){
-      await B('orders/'+x,'PATCH',{status:'Cancelled'});
-      close();
-      await refresh(true);
-      toast('Order cancelled')
-    }break;
+    case 'cancel': cancellationForm('order',x); break;
+    case 'cancel-table': cancellationForm('table',x); break;
+    case 'cancel-pickup': cancellationForm('pickup',x); break;
+    case 'void-invoice': cancellationForm('invoice',x); break;
     case 'table':tab(x);
     break;
     case 'pickup':tab(null,x);
@@ -413,7 +438,7 @@ async function action(a){
       localStorage.setItem('nx-branch',bid)
     });
     break;
-    case 'export':{let csv=[['Invoice','Date','Method','Channel','Total'],...S.bills.map(b=>[b.number,b.createdAt,b.method,b.channel,b.total])].map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(',')).join('\n');
+    case 'export':{let csv=[['Invoice','Date','Method','Channel','Original total','Status','Voided at','Cancellation reason','Requested by'],...S.bills.map(b=>[b.number,b.createdAt,b.method,b.channel,b.total,b.voidedAt?'Voided':'Paid',b.voidedAt||'',b.cancellation?.reason||'',b.cancellation?.requestedByName||''])].map(r=>r.map(x=>'"'+String(x).replace(/^\s*[=+@-]/,"'$&").replace(/"/g,'""')+'"').join(',')).join('\n');
       let url=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
       let a=document.createElement('a');
       a.href=url;

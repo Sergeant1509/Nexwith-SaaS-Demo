@@ -28,3 +28,5 @@ Implemented: strict JSON object/byte limits, token format checks, no-referrer an
 Remaining before production: move staff bearer tokens to secure HttpOnly cookies with CSRF protection; unique staff passwords and rotation/revocation; stronger table access codes and aggregate rate limits; order idempotency; structured audit logs; limit anonymous pickup abuse; normalize the single JSONB row into relational tables and move uploaded images into Storage; consider incremental state or Realtime; verify production RLS/grants and environment variables; conduct actual browser and load/security testing. The existing shared seed password is only for initialization and changing it in Vercel does not rotate persisted passwords. Keep demo and production Supabase environments separate. Never commit secret keys or real customer data.
 
 This refactor intentionally preserves existing UI, QR links, data and API contracts; it is not a full production security certification.
+
+See [Founder-approved cancellation](CANCELLATION-APPROVAL.md) for email OTP configuration, workflow and limitations.
